@@ -1,0 +1,14 @@
+[project]
+name = "wd14-mcp"
+version = "0.1.0"
+description = "WD14 image tagger MCP service"
+requires-python = ">=3.10"
+dependencies = [
+  "mcp>=1.0.0",
+  "numpy>=1.24",
+  "onnxruntime>=1.17",
+  "pillow>=10.0",
+]
+
+[tool.setuptools]
+packages = ["wd14_mcp"]

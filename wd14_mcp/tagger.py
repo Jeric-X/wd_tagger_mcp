@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import base64
+import csv
+import io
+from typing import Any
+
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
+
+
+RATING_CATEGORY = 9
+GENERAL_CATEGORY = 0
+CHARACTER_CATEGORY = 4
+
+
+@dataclass(frozen=True)
+class TagInfo:
+    name: str
+    category: int
+
+
+class WD14Tagger:
+    def __init__(self, model_path: Path, tags_path: Path, input_size: int = 448):
+        if not model_path.exists():
+            raise FileNotFoundError(f"WD14 model not found: {model_path}")
+        if not tags_path.exists():
+            raise FileNotFoundError(f"WD14 tags csv not found: {tags_path}")
+
+        self.input_size = input_size
+        self.tags = self._load_tags(tags_path)
+        self.session = ort.InferenceSession(
+            str(model_path),
+            providers=self._available_providers(),
+        )
+        self.input_name = self.session.get_inputs()[0].name
+
+    def _available_providers(self) -> list[str]:
+        providers = ort.get_available_providers()
+        preferred = ["CUDAExecutionProvider", "DmlExecutionProvider", "CPUExecutionProvider"]
+        selected = [provider for provider in preferred if provider in providers]
+        return selected or providers
+
+    def _load_tags(self, tags_path: Path) -> list[TagInfo]:
+        with tags_path.open("r", newline="", encoding="utf-8") as file:
+            rows = csv.DictReader(file)
+            return [
+                TagInfo(name=row["name"], category=int(row["category"]))
+                for row in rows
+            ]
+
+    def tag_image_path(
+        self,
+        image_path: Path,
+        general_threshold: float,
+        character_threshold: float,
+        include_rating: bool,
+        replace_underscore: bool,
+        sort_by_score: bool,
+    ) -> dict[str, Any]:
+        if not image_path.exists():
+            raise FileNotFoundError(f"Image not found: {image_path}")
+        with Image.open(image_path) as image:
+            return self.tag_image(
+                image=image,
+                general_threshold=general_threshold,
+                character_threshold=character_threshold,
+                include_rating=include_rating,
+                replace_underscore=replace_underscore,
+                sort_by_score=sort_by_score,
+            )
+
+    def tag_image_base64(
+        self,
+        image_base64: str,
+        general_threshold: float,
+        character_threshold: float,
+        include_rating: bool,
+        replace_underscore: bool,
+        sort_by_score: bool,
+    ) -> dict[str, Any]:
+        if "," in image_base64 and image_base64.lstrip().startswith("data:"):
+            image_base64 = image_base64.split(",", 1)[1]
+        payload = base64.b64decode(image_base64)
+        with Image.open(io.BytesIO(payload)) as image:
+            return self.tag_image(
+                image=image,
+                general_threshold=general_threshold,
+                character_threshold=character_threshold,
+                include_rating=include_rating,
+                replace_underscore=replace_underscore,
+                sort_by_score=sort_by_score,
+            )
+
+    def tag_image(
+        self,
+        image: Image.Image,
+        general_threshold: float,
+        character_threshold: float,
+        include_rating: bool,
+        replace_underscore: bool,
+        sort_by_score: bool,
+    ) -> dict[str, Any]:
+        tensor = self._preprocess(image)
+        scores = self.session.run(None, {self.input_name: tensor})[0][0]
+
+        general: list[dict[str, Any]] = []
+        characters: list[dict[str, Any]] = []
+        ratings: list[dict[str, Any]] = []
+
+        for tag, score in zip(self.tags, scores):
+            value = float(score)
+            item = {
+                "tag": self._format_tag(tag.name, replace_underscore),
+                "raw_tag": tag.name,
+                "score": value,
+            }
+            if tag.category == RATING_CATEGORY:
+                if include_rating:
+                    ratings.append({**item, "category": "rating"})
+            elif tag.category == CHARACTER_CATEGORY:
+                if value >= character_threshold:
+                    characters.append({**item, "category": "character"})
+            elif value >= general_threshold:
+                general.append({**item, "category": "general"})
+
+        if sort_by_score:
+            general.sort(key=lambda item: item["score"], reverse=True)
+            characters.sort(key=lambda item: item["score"], reverse=True)
+            ratings.sort(key=lambda item: item["score"], reverse=True)
+
+        prompt_tags = [item["tag"] for item in general]
+        character_tags = [item["tag"] for item in characters]
+
+        return {
+            "prompt": ", ".join(character_tags + prompt_tags),
+            "general": general,
+            "characters": characters,
+            "ratings": ratings,
+        }
+
+    def _preprocess(self, image: Image.Image) -> np.ndarray:
+        image = ImageOps.exif_transpose(image).convert("RGB")
+        width, height = image.size
+        side = max(width, height)
+
+        canvas = Image.new("RGB", (side, side), (255, 255, 255))
+        canvas.paste(image, ((side - width) // 2, (side - height) // 2))
+        canvas = canvas.resize((self.input_size, self.input_size), Image.Resampling.LANCZOS)
+
+        array = np.asarray(canvas, dtype=np.float32)
+        array = array[:, :, ::-1]
+        return np.expand_dims(array, axis=0)
+
+    def _format_tag(self, tag: str, replace_underscore: bool) -> str:
+        return tag.replace("_", " ") if replace_underscore else tag
+

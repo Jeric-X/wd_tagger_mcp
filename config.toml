@@ -1,0 +1,25 @@
+[server]
+name = "wd14-tagger"
+host = "0.0.0.0"
+port = 48765
+# Use "sse" when you want a network service on host:port.
+# Use "stdio" when the MCP client launches this script directly.
+transport = "sse"
+
+[model]
+# Paths are relative to this config.toml file.
+model_path = "models/wd-eva02-large-tagger-v3/model.onnx"
+tags_path = "models/wd-eva02-large-tagger-v3/selected_tags.csv"
+input_size = 448
+
+[tagging]
+general_threshold = 0.35
+character_threshold = 0.85
+include_rating = false
+replace_underscore = true
+sort_by_score = true
+
+[logging]
+# Path is relative to this config.toml file.
+log_path = "logs/wd14-mcp-server.log"
+level = "INFO"
