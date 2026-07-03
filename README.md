@@ -100,12 +100,22 @@ logs/stop-comfy-transcript.log
 ## 工具
 
 - `wd14_tag_image_base64`: 传入 base64 或 data URL，返回 prompt、general tags、character tags、rating tags。
+- `wd14_tag_image_url`: 传入 HTTP/HTTPS 图片 URL，服务端下载图片后返回 prompt、general tags、character tags、rating tags。
 
 示例参数：
 
 ```json
 {
   "image_base64": "data:image/png;base64,iVBORw0KGgo...",
+  "general_threshold": 0.35,
+  "character_threshold": 0.85,
+  "include_rating": false
+}
+```
+
+```json
+{
+  "image_url": "https://example.com/image.png",
   "general_threshold": 0.35,
   "character_threshold": 0.85,
   "include_rating": false

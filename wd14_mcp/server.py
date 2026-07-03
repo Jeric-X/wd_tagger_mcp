@@ -107,6 +107,54 @@ def create_mcp(config: AppConfig) -> FastMCP:
             logger.exception("wd14_tag_image_base64 failed")
             raise
 
+    @mcp.tool()
+    def wd14_tag_image_url(
+        image_url: str,
+        general_threshold: float | None = None,
+        character_threshold: float | None = None,
+        include_rating: bool | None = None,
+    ) -> dict[str, Any]:
+        """Download and tag an image from an HTTP or HTTPS URL using WD14."""
+        effective_general_threshold = (
+            general_threshold
+            if general_threshold is not None
+            else config.tagging.general_threshold
+        )
+        effective_character_threshold = (
+            character_threshold
+            if character_threshold is not None
+            else config.tagging.character_threshold
+        )
+        effective_include_rating = (
+            include_rating if include_rating is not None else config.tagging.include_rating
+        )
+        logger.info(
+            "wd14_tag_image_url called: url=%s general_threshold=%s character_threshold=%s include_rating=%s",
+            image_url,
+            effective_general_threshold,
+            effective_character_threshold,
+            effective_include_rating,
+        )
+        try:
+            result = tagger.tag_image_url(
+                image_url=image_url,
+                general_threshold=effective_general_threshold,
+                character_threshold=effective_character_threshold,
+                include_rating=effective_include_rating,
+                replace_underscore=config.tagging.replace_underscore,
+                sort_by_score=config.tagging.sort_by_score,
+            )
+            logger.info(
+                "wd14_tag_image_url completed: general=%s characters=%s ratings=%s",
+                len(result["general"]),
+                len(result["characters"]),
+                len(result["ratings"]),
+            )
+            return result
+        except Exception:
+            logger.exception("wd14_tag_image_url failed")
+            raise
+
     return mcp
 
 

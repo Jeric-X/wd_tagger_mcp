@@ -5,6 +5,8 @@ from pathlib import Path
 import base64
 import csv
 import io
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 from typing import Any
 
 import numpy as np
@@ -15,6 +17,8 @@ from PIL import Image, ImageOps
 RATING_CATEGORY = 9
 GENERAL_CATEGORY = 0
 CHARACTER_CATEGORY = 4
+MAX_IMAGE_DOWNLOAD_BYTES = 25 * 1024 * 1024
+IMAGE_DOWNLOAD_TIMEOUT_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -95,6 +99,26 @@ class WD14Tagger:
                 sort_by_score=sort_by_score,
             )
 
+    def tag_image_url(
+        self,
+        image_url: str,
+        general_threshold: float,
+        character_threshold: float,
+        include_rating: bool,
+        replace_underscore: bool,
+        sort_by_score: bool,
+    ) -> dict[str, Any]:
+        payload = self._download_image_url(image_url)
+        with Image.open(io.BytesIO(payload)) as image:
+            return self.tag_image(
+                image=image,
+                general_threshold=general_threshold,
+                character_threshold=character_threshold,
+                include_rating=include_rating,
+                replace_underscore=replace_underscore,
+                sort_by_score=sort_by_score,
+            )
+
     def tag_image(
         self,
         image: Image.Image,
@@ -158,3 +182,24 @@ class WD14Tagger:
     def _format_tag(self, tag: str, replace_underscore: bool) -> str:
         return tag.replace("_", " ") if replace_underscore else tag
 
+    def _download_image_url(self, image_url: str) -> bytes:
+        parsed = urlparse(image_url)
+        if parsed.scheme not in {"http", "https"}:
+            raise ValueError("image_url must use http or https")
+        if not parsed.netloc:
+            raise ValueError("image_url must include a host")
+
+        request = Request(
+            image_url,
+            headers={"User-Agent": "wd14-mcp/0.1"},
+        )
+        with urlopen(request, timeout=IMAGE_DOWNLOAD_TIMEOUT_SECONDS) as response:
+            content_length = response.headers.get("Content-Length")
+            if content_length and content_length.isdigit():
+                if int(content_length) > MAX_IMAGE_DOWNLOAD_BYTES:
+                    raise ValueError("image_url response is too large")
+
+            payload = response.read(MAX_IMAGE_DOWNLOAD_BYTES + 1)
+            if len(payload) > MAX_IMAGE_DOWNLOAD_BYTES:
+                raise ValueError("image_url response is too large")
+            return payload
