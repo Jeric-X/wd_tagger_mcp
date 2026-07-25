@@ -29,8 +29,8 @@ description: 在 AstrBot 中处理 AI 生图请求并调用 ComfyUI 工作流的
 3. 按模型类型套用 prompt 和模型参数规范：
    - Anima：`anima-base-model-prompt-spec.md`
    - SDXL / Animagine：`sdxl-base-model-prompt-spec.md`
-3. 执行 `comfyui_workflow_run`。
-4. 回复图片，并附完整 prompt、关键 tag 说明。
+3. 执行 `comfyui_workflow_run`，成功后系统会自动发送图片，无须监控状态。多次出图可以直接再次执行，系统会自动排队。
+4. 回复完整的 prompt、关键 tag 说明，如果是英文同时翻译成中文。
 
 ## 基于参考图出图
 
