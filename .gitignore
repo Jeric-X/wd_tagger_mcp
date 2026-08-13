@@ -10,6 +10,8 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+.eggs/
+pip-wheel-metadata/
 
 # Virtual environments
 .venv/
@@ -21,9 +23,12 @@ env/
 .env.*
 !.env.example
 
-# WD14 / model assets
+# WD Tagger / model assets
 models/
 *.onnx
+*.onnx.data
+*.onnx_data
+*.msgpack
 *.safetensors
 *.ckpt
 *.pt
@@ -36,6 +41,7 @@ outputs/
 tmp/
 temp/
 logs/
+*.log
 
 # OS / editor
 .DS_Store

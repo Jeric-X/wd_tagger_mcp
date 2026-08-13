@@ -1,7 +1,7 @@
 [project]
-name = "wd14-mcp"
+name = "wd_tagger_mcp"
 version = "0.1.0"
-description = "WD14 image tagger MCP service"
+description = "WD Tagger MCP service"
 requires-python = ">=3.10"
 dependencies = [
   "mcp>=1.0.0",
@@ -11,4 +11,4 @@ dependencies = [
 ]
 
 [tool.setuptools]
-packages = ["wd14_mcp"]
+packages = ["wd_tagger_mcp"]

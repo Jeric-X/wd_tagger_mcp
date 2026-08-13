@@ -17,7 +17,6 @@ class ServerConfig:
 class ModelConfig:
     model_path: Path
     tags_path: Path
-    input_size: int
 
 
 @dataclass(frozen=True)
@@ -68,7 +67,7 @@ def load_config(config_path: str | Path = "config.toml") -> AppConfig:
 
     return AppConfig(
         server=ServerConfig(
-            name=str(server.get("name", "wd14-tagger")),
+            name=str(server.get("name", "wd-tagger")),
             host=str(server.get("host", "127.0.0.1")),
             port=int(server.get("port", 8765)),
             transport=transport,
@@ -76,19 +75,18 @@ def load_config(config_path: str | Path = "config.toml") -> AppConfig:
         model=ModelConfig(
             model_path=_resolve_relative(base_dir, str(model["model_path"])),
             tags_path=_resolve_relative(base_dir, str(model["tags_path"])),
-            input_size=int(model.get("input_size", 448)),
         ),
         tagging=TaggingConfig(
             general_threshold=float(tagging.get("general_threshold", 0.35)),
             character_threshold=float(tagging.get("character_threshold", 0.85)),
             include_rating=bool(tagging.get("include_rating", False)),
-            replace_underscore=bool(tagging.get("replace_underscore", True)),
+            replace_underscore=bool(tagging.get("replace_underscore", False)),
             sort_by_score=bool(tagging.get("sort_by_score", True)),
         ),
         logging=LoggingConfig(
             log_path=_resolve_relative(
                 base_dir,
-                str(logging.get("log_path", "logs/wd14-mcp-server.log")),
+                str(logging.get("log_path", "logs/wd-tagger-mcp-server.log")),
             ),
             level=str(logging.get("level", "INFO")).upper(),
         ),
