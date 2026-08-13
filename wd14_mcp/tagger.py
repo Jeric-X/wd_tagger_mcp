@@ -56,27 +56,6 @@ class WD14Tagger:
                 for row in rows
             ]
 
-    def tag_image_path(
-        self,
-        image_path: Path,
-        general_threshold: float,
-        character_threshold: float,
-        include_rating: bool,
-        replace_underscore: bool,
-        sort_by_score: bool,
-    ) -> dict[str, Any]:
-        if not image_path.exists():
-            raise FileNotFoundError(f"Image not found: {image_path}")
-        with Image.open(image_path) as image:
-            return self.tag_image(
-                image=image,
-                general_threshold=general_threshold,
-                character_threshold=character_threshold,
-                include_rating=include_rating,
-                replace_underscore=replace_underscore,
-                sort_by_score=sort_by_score,
-            )
-
     def tag_image_base64(
         self,
         image_base64: str,

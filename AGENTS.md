@@ -1,5 +1,3 @@
 # Agent Notes
 
-This is a project for researching ComfyUI.
-
-ComfyWebUI address: http://pc.jericx.xyz:48000/
+This project contains only the WD14 image-tagging MCP server.

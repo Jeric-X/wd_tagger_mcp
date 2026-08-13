@@ -1,1 +1,0 @@
-.\.venv\Scripts\python -m wd14_mcp.server --config config.toml
